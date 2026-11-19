@@ -6,6 +6,7 @@ import { requireTenant } from "@/lib/auth/session";
 import { checkPermission } from "@/lib/auth/permissions";
 import { toUserErrorMessage } from "@/lib/errors";
 import { createStockTransfer, type CreateStockTransferLine } from "@/lib/services/inventory/createStockTransfer";
+import { cancelStockTransfer } from "@/lib/services/inventory/cancelStockTransfer";
 
 export async function createStockTransferAction(formData: FormData) {
   const ctx = await requireTenant();
@@ -27,4 +28,18 @@ export async function createStockTransferAction(formData: FormData) {
   revalidatePath("/dashboard/inventory/transfers");
   revalidatePath("/dashboard/inventory/stock");
   redirect("/dashboard/inventory/transfers");
+}
+
+export async function cancelStockTransferAction(transferId: number): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireTenant();
+  const denied = await checkPermission(ctx, "stock_transfers.cancel");
+  if (denied) return denied;
+  try {
+    await cancelStockTransfer(ctx.companyId, transferId, ctx.userId);
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء إلغاء التحويل") };
+  }
+  revalidatePath("/dashboard/inventory/transfers");
+  revalidatePath("/dashboard/inventory/stock");
+  return { success: true };
 }

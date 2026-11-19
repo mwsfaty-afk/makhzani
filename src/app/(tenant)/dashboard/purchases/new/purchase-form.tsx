@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { createPurchaseAction } from "../actions";
+import { createPurchaseAction, updatePurchaseAction } from "../actions";
 
 type Option = { id: number; label: string };
 type ItemOption = {
@@ -38,20 +38,44 @@ function emptyLine(): Line {
   return { key: keySeq++, itemId: null, unitId: null, qty: "1", unitPrice: "0", discount: "0", taxRate: "0" };
 }
 
+type InitialPurchase = {
+  purchaseId: number;
+  supplierId: number;
+  warehouseId: number;
+  date: string;
+  paidAmount: string;
+  lines: { itemId: number; unitId: number; qty: string; unitPrice: string; discount: string; taxRate: string }[];
+};
+
 export function PurchaseForm({
   suppliers,
   warehouses,
   items,
   taxEnabled,
+  initial,
 }: {
   suppliers: Option[];
   warehouses: Option[];
   items: ItemOption[];
   taxEnabled: boolean;
+  initial?: InitialPurchase;
 }) {
-  const [lines, setLines] = useState<Line[]>([emptyLine()]);
+  const [lines, setLines] = useState<Line[]>(() =>
+    initial?.lines.length
+      ? initial.lines.map((l) => ({
+          key: keySeq++,
+          itemId: l.itemId,
+          unitId: l.unitId,
+          qty: l.qty,
+          unitPrice: l.unitPrice,
+          discount: l.discount,
+          taxRate: l.taxRate,
+        }))
+      : [emptyLine()],
+  );
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const isEdit = Boolean(initial);
 
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
@@ -118,7 +142,9 @@ export function PurchaseForm({
       ),
     );
     startTransition(async () => {
-      const res = await createPurchaseAction(formData);
+      const res = isEdit && initial
+        ? await updatePurchaseAction(initial.purchaseId, formData)
+        : await createPurchaseAction(formData);
       if (res?.error) setError(res.error);
     });
   }
@@ -132,7 +158,12 @@ export function PurchaseForm({
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="supplierId">المورد</Label>
-            <Select name="supplierId" required items={suppliers.map((s) => ({ value: String(s.id), label: s.label }))}>
+            <Select
+              name="supplierId"
+              required
+              defaultValue={initial ? String(initial.supplierId) : undefined}
+              items={suppliers.map((s) => ({ value: String(s.id), label: s.label }))}
+            >
               <SelectTrigger id="supplierId">
                 <SelectValue placeholder="اختر المورد..." />
               </SelectTrigger>
@@ -148,7 +179,12 @@ export function PurchaseForm({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="warehouseId">المخزن</Label>
-            <Select name="warehouseId" required items={warehouses.map((w) => ({ value: String(w.id), label: w.label }))}>
+            <Select
+              name="warehouseId"
+              required
+              defaultValue={initial ? String(initial.warehouseId) : undefined}
+              items={warehouses.map((w) => ({ value: String(w.id), label: w.label }))}
+            >
               <SelectTrigger id="warehouseId">
                 <SelectValue placeholder="اختر المخزن..." />
               </SelectTrigger>
@@ -164,12 +200,24 @@ export function PurchaseForm({
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="date">التاريخ</Label>
-            <Input id="date" name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+            <Input
+              id="date"
+              name="date"
+              type="date"
+              required
+              defaultValue={initial?.date ?? new Date().toISOString().slice(0, 10)}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="paidAmount">المدفوع الآن (اختياري)</Label>
-            <Input id="paidAmount" name="paidAmount" type="number" step="0.0001" defaultValue="0" />
+            <Input
+              id="paidAmount"
+              name="paidAmount"
+              type="number"
+              step="0.0001"
+              defaultValue={initial?.paidAmount ?? "0"}
+            />
           </div>
         </CardContent>
       </Card>
@@ -313,7 +361,7 @@ export function PurchaseForm({
 
       <div>
         <Button type="submit" disabled={pending}>
-          {pending ? "جارٍ الحفظ..." : "حفظ كمسودة"}
+          {pending ? "جارٍ الحفظ..." : isEdit ? "حفظ التعديلات" : "حفظ كمسودة"}
         </Button>
       </div>
     </form>

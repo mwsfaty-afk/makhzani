@@ -22,6 +22,7 @@ import {
   ClipboardCheck,
   CreditCard,
   ListOrdered,
+  UserCog,
 } from "lucide-react";
 import {
   Sidebar,
@@ -71,6 +72,7 @@ const bottomLinks: NavItem[] = [
   { href: "/dashboard/cash", label: "الخزينة", icon: Wallet },
   { href: "/dashboard/reports", label: "التقارير", icon: BarChart3 },
   { href: "/dashboard/billing", label: "الفوترة والاشتراك", icon: CreditCard },
+  { href: "/dashboard/users", label: "المستخدمون", icon: UserCog },
   { href: "/dashboard/settings", label: "الإعدادات", icon: Settings },
 ];
 

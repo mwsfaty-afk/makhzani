@@ -3,7 +3,9 @@ import { requireTenant } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
+import { TransferRowActions } from "./transfer-row-actions";
 
 export default async function TransfersPage() {
   const { db } = await requireTenant();
@@ -33,6 +35,8 @@ export default async function TransfersPage() {
                 <TableHead>من مخزن</TableHead>
                 <TableHead>إلى مخزن</TableHead>
                 <TableHead>عدد الأصناف</TableHead>
+                <TableHead>الحالة</TableHead>
+                <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -43,6 +47,14 @@ export default async function TransfersPage() {
                   <TableCell className="font-medium">{t.fromWarehouse.name}</TableCell>
                   <TableCell className="font-medium">{t.toWarehouse.name}</TableCell>
                   <TableCell className="font-mono tabular-nums text-muted-foreground">{t.items.length}</TableCell>
+                  <TableCell>
+                    <Badge variant={t.status === "CANCELLED" ? "destructive" : "default"}>
+                      {t.status === "CANCELLED" ? "ملغى" : "معتمد"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <TransferRowActions transferId={t.id} status={t.status} />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

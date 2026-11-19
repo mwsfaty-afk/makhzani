@@ -7,6 +7,7 @@ import { checkPermission } from "@/lib/auth/permissions";
 import { toUserErrorMessage } from "@/lib/errors";
 import { createStockTake } from "@/lib/services/inventory/createStockTake";
 import { postStockTake } from "@/lib/services/inventory/postStockTake";
+import { deleteOrCancelStockTake } from "@/lib/services/inventory/cancelStockTake";
 
 export async function createStockTakeAction(formData: FormData) {
   const ctx = await requireTenant();
@@ -48,4 +49,24 @@ export async function postStockTakeAction(stockTakeId: number, formData: FormDat
   revalidatePath("/dashboard/inventory/stock-take");
   revalidatePath("/dashboard/inventory/stock");
   redirect(`/dashboard/inventory/stock-take/${stockTakeId}`);
+}
+
+export async function deleteOrCancelStockTakeAction(stockTakeId: number): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireTenant();
+  const take = await ctx.db.stockTake.findFirst({ where: { id: stockTakeId } });
+  if (!take) return { error: "الجرد غير موجود" };
+  const perm = take.status === "DRAFT" ? "stock_takes.delete" : "stock_takes.cancel";
+  const denied = await checkPermission(ctx, perm);
+  if (denied) return denied;
+
+  try {
+    await deleteOrCancelStockTake(ctx.companyId, stockTakeId, ctx.userId);
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء حذف/إلغاء الجرد") };
+  }
+  revalidatePath("/dashboard/inventory/stock-take");
+  revalidatePath("/dashboard/inventory/stock");
+  if (take.status === "DRAFT") redirect("/dashboard/inventory/stock-take");
+  revalidatePath(`/dashboard/inventory/stock-take/${stockTakeId}`);
+  return { success: true };
 }

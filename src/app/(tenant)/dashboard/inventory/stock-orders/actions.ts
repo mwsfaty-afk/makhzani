@@ -9,6 +9,7 @@ import { toUserErrorMessage } from "@/lib/errors";
 import { createStockOrder, type CreateStockOrderLine } from "@/lib/services/inventory/createStockOrder";
 import { postStockOrder } from "@/lib/services/inventory/postStockOrder";
 import { deleteStockOrderDraft } from "@/lib/services/inventory/deleteStockOrderDraft";
+import { updateStockOrder, deleteOrCancelStockOrder } from "@/lib/services/inventory/updateStockOrder";
 
 const lineSchema = z.object({
   itemId: z.number().int().positive(),
@@ -89,7 +90,7 @@ export async function postStockOrderAction(orderId: number): Promise<{ error?: s
 
 export async function deleteStockOrderDraftAction(orderId: number): Promise<{ error?: string; success?: boolean }> {
   const ctx = await requireTenant();
-  const denied = await checkPermission(ctx, "stock_orders.create");
+  const denied = await checkPermission(ctx, "stock_orders.delete");
   if (denied) return denied;
   const { companyId } = ctx;
   try {
@@ -99,4 +100,70 @@ export async function deleteStockOrderDraftAction(orderId: number): Promise<{ er
   }
   revalidatePath("/dashboard/inventory/stock-orders");
   redirect("/dashboard/inventory/stock-orders");
+}
+
+export async function updateStockOrderAction(orderId: number, formData: FormData) {
+  const ctx = await requireTenant();
+  const denied = await checkPermission(ctx, "stock_orders.edit");
+  if (denied) return denied;
+  const { companyId, userId } = ctx;
+
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  let rawLines: z.infer<typeof lineSchema>[];
+  try {
+    rawLines = z.array(lineSchema).min(1).parse(JSON.parse(parsed.data.linesJson));
+  } catch {
+    return { error: "بيانات أصناف الأمر غير صحيحة" };
+  }
+
+  const lines: CreateStockOrderLine[] = rawLines.map((l) => ({
+    itemId: l.itemId,
+    qty: l.qty,
+    unitCost: l.unitCost,
+    expiryDate: l.expiryDate ? new Date(l.expiryDate) : undefined,
+  }));
+
+  let resultId = orderId;
+  try {
+    const updated = await updateStockOrder({
+      companyId,
+      orderId,
+      userId,
+      warehouseId: parsed.data.warehouseId,
+      direction: parsed.data.direction,
+      reason: parsed.data.reason,
+      date: new Date(parsed.data.date),
+      notes: parsed.data.notes,
+      lines,
+    });
+    resultId = updated.id;
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء تعديل الأمر") };
+  }
+
+  revalidatePath("/dashboard/inventory/stock-orders");
+  revalidatePath("/dashboard/inventory/stock");
+  redirect(`/dashboard/inventory/stock-orders/${resultId}`);
+}
+
+export async function deleteOrCancelStockOrderAction(orderId: number): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireTenant();
+  const order = await ctx.db.stockAdjustment.findFirst({ where: { id: orderId } });
+  if (!order) return { error: "الأمر غير موجود" };
+  const perm = order.status === "DRAFT" ? "stock_orders.delete" : "stock_orders.cancel";
+  const denied = await checkPermission(ctx, perm);
+  if (denied) return denied;
+
+  try {
+    await deleteOrCancelStockOrder(ctx.companyId, orderId, ctx.userId);
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء حذف/إلغاء الأمر") };
+  }
+  revalidatePath("/dashboard/inventory/stock-orders");
+  revalidatePath("/dashboard/inventory/stock");
+  if (order.status === "DRAFT") redirect("/dashboard/inventory/stock-orders");
+  revalidatePath(`/dashboard/inventory/stock-orders/${orderId}`);
+  return { success: true };
 }

@@ -9,12 +9,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { IN_REASONS, OUT_REASONS, IN_REASON_LABELS, OUT_REASON_LABELS } from "@/lib/services/inventory/adjustmentReasons";
-import { createStockOrderAction } from "../actions";
+import { createStockOrderAction, updateStockOrderAction } from "../actions";
 
 type Option = { id: number; label: string };
 type ItemOption = { id: number; label: string; baseUnitLabel: string };
 
 type Line = { key: number; itemId: number | null; qty: string; unitCost: string; expiryDate: string };
+
+type InitialOrder = {
+  orderId: number;
+  warehouseId: number;
+  direction: "IN" | "OUT";
+  reason: string;
+  date: string;
+  notes?: string;
+  lines: { itemId: number; qty: string; unitCost: string; expiryDate: string }[];
+};
 
 let keySeq = 0;
 function emptyLine(): Line {
@@ -24,11 +34,30 @@ function emptyLine(): Line {
 const IN_REASON_OPTIONS = IN_REASONS.map((value) => ({ value, label: IN_REASON_LABELS[value] }));
 const OUT_REASON_OPTIONS = OUT_REASONS.map((value) => ({ value, label: OUT_REASON_LABELS[value] }));
 
-export function StockOrderForm({ warehouses, items }: { warehouses: Option[]; items: ItemOption[] }) {
-  const [direction, setDirection] = useState<"IN" | "OUT">("IN");
-  const [lines, setLines] = useState<Line[]>([emptyLine()]);
+export function StockOrderForm({
+  warehouses,
+  items,
+  initial,
+}: {
+  warehouses: Option[];
+  items: ItemOption[];
+  initial?: InitialOrder;
+}) {
+  const [direction, setDirection] = useState<"IN" | "OUT">(initial?.direction ?? "IN");
+  const [lines, setLines] = useState<Line[]>(() =>
+    initial?.lines.length
+      ? initial.lines.map((l) => ({
+          key: keySeq++,
+          itemId: l.itemId,
+          qty: l.qty,
+          unitCost: l.unitCost,
+          expiryDate: l.expiryDate,
+        }))
+      : [emptyLine()],
+  );
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const isEdit = Boolean(initial);
 
   const reasons = direction === "IN" ? IN_REASON_OPTIONS : OUT_REASON_OPTIONS;
 
@@ -60,7 +89,9 @@ export function StockOrderForm({ warehouses, items }: { warehouses: Option[]; it
       ),
     );
     startTransition(async () => {
-      const res = await createStockOrderAction(formData);
+      const res = isEdit && initial
+        ? await updateStockOrderAction(initial.orderId, formData)
+        : await createStockOrderAction(formData);
       if (res?.error) setError(res.error);
     });
   }
@@ -93,7 +124,12 @@ export function StockOrderForm({ warehouses, items }: { warehouses: Option[]; it
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="warehouseId">المخزن</Label>
-            <Select name="warehouseId" required items={warehouses.map((w) => ({ value: String(w.id), label: w.label }))}>
+            <Select
+              name="warehouseId"
+              required
+              defaultValue={initial ? String(initial.warehouseId) : undefined}
+              items={warehouses.map((w) => ({ value: String(w.id), label: w.label }))}
+            >
               <SelectTrigger id="warehouseId">
                 <SelectValue placeholder="اختر المخزن..." />
               </SelectTrigger>
@@ -109,7 +145,13 @@ export function StockOrderForm({ warehouses, items }: { warehouses: Option[]; it
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="reason">السبب</Label>
-            <Select name="reason" required key={direction} items={reasons}>
+            <Select
+              name="reason"
+              required
+              key={direction}
+              defaultValue={initial && initial.direction === direction ? initial.reason : undefined}
+              items={reasons}
+            >
               <SelectTrigger id="reason">
                 <SelectValue placeholder="اختر السبب..." />
               </SelectTrigger>
@@ -125,12 +167,18 @@ export function StockOrderForm({ warehouses, items }: { warehouses: Option[]; it
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="date">التاريخ</Label>
-            <Input id="date" name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+            <Input
+              id="date"
+              name="date"
+              type="date"
+              required
+              defaultValue={initial?.date ?? new Date().toISOString().slice(0, 10)}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="notes">ملاحظات (اختياري)</Label>
-            <Input id="notes" name="notes" />
+            <Input id="notes" name="notes" defaultValue={initial?.notes ?? ""} />
           </div>
         </CardContent>
       </Card>
@@ -210,7 +258,7 @@ export function StockOrderForm({ warehouses, items }: { warehouses: Option[]; it
 
       <div>
         <Button type="submit" disabled={pending}>
-          {pending ? "جارٍ الحفظ..." : "حفظ كمسودة"}
+          {pending ? "جارٍ الحفظ..." : isEdit ? "حفظ التعديلات" : "حفظ كمسودة"}
         </Button>
       </div>
     </form>

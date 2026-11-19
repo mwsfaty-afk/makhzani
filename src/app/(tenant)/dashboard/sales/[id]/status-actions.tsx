@@ -15,7 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { postSaleAction, cancelSaleAction } from "../actions";
+import { postSaleAction, deleteOrCancelSaleAction } from "../actions";
 
 export function SaleStatusActions({ saleId, status }: { saleId: number; status: string }) {
   const [pending, startTransition] = useTransition();
@@ -28,48 +28,58 @@ export function SaleStatusActions({ saleId, status }: { saleId: number; status: 
     });
   }
 
-  function handleCancel() {
+  function handleDeleteOrCancel() {
     startTransition(async () => {
-      const res = await cancelSaleAction(saleId);
+      const res = await deleteOrCancelSaleAction(saleId);
       if (res?.error) toast.error(res.error);
-      else toast.success("تم إلغاء الفاتورة وعكس أثرها بالكامل");
+      else toast.success(status === "DRAFT" ? "تم حذف المسودة" : "تم إلغاء الفاتورة وعكس أثرها");
     });
   }
 
-  if (status === "DRAFT") {
-    return (
-      <Button onClick={handlePost} disabled={pending}>
-        {pending ? "جارٍ الاعتماد..." : "اعتماد الفاتورة"}
-      </Button>
-    );
-  }
+  if (status === "CANCELLED") return null;
 
-  if (status === "POSTED") {
-    return (
-      <div className="flex items-center gap-2">
+  return (
+    <div className="flex items-center gap-2">
+      {(status === "DRAFT" || status === "POSTED") && (
+        <Button variant="outline" render={<Link href={`/dashboard/sales/${saleId}/edit`} />}>
+          تعديل
+        </Button>
+      )}
+      {status === "DRAFT" && (
+        <Button onClick={handlePost} disabled={pending}>
+          {pending ? "جارٍ الاعتماد..." : "اعتماد الفاتورة"}
+        </Button>
+      )}
+      {status === "POSTED" && (
         <Button variant="outline" render={<Link href={`/dashboard/sales/${saleId}/return`} />}>
           إرجاع
         </Button>
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" />}>إلغاء الفاتورة</AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>إلغاء فاتورة البيع؟</AlertDialogTitle>
-              <AlertDialogDescription>
-                سيتم عكس أثرها بالكامل على المخزون ورصيد العميل والخزينة. لن يتم حذف الفاتورة نفسها.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>تراجع</AlertDialogCancel>
-              <AlertDialogAction disabled={pending} onClick={handleCancel} className="bg-destructive text-white hover:bg-destructive/90">
-                {pending ? "جارٍ الإلغاء..." : "تأكيد الإلغاء"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    );
-  }
-
-  return null;
+      )}
+      <AlertDialog>
+        <AlertDialogTrigger render={<Button variant="outline" disabled={pending} />}>
+          {status === "DRAFT" ? "حذف" : "إلغاء / حذف"}
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{status === "DRAFT" ? "حذف المسودة؟" : "إلغاء فاتورة البيع؟"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {status === "DRAFT"
+                ? "سيتم حذف المسودة نهائيًا بلا أثر على المخزون."
+                : "سيتم عكس أثرها بالكامل على المخزون ورصيد العميل والخزينة. يبقى السجل ملغيًا للتدقيق."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>تراجع</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending}
+              onClick={handleDeleteOrCancel}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {pending ? "جارٍ التنفيذ..." : "تأكيد"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
 }

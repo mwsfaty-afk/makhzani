@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { CountSheetForm } from "./count-sheet-form";
+import { StockTakeActions } from "./stock-take-actions";
 
 export default async function StockTakeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,6 +18,13 @@ export default async function StockTakeDetailPage({ params }: { params: Promise<
     include: { warehouse: true, items: { include: { item: true } } },
   });
   if (!stockTake) notFound();
+
+  const statusLabel =
+    stockTake.status === "POSTED"
+      ? "معتمد"
+      : stockTake.status === "CANCELLED"
+        ? "ملغى"
+        : "مسودة (جارٍ العد)";
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -33,9 +41,16 @@ export default async function StockTakeDetailPage({ params }: { params: Promise<
           <h1 className="font-mono text-2xl font-bold">{stockTake.docNo}</h1>
           <p className="text-sm text-muted-foreground">{stockTake.warehouse.name}</p>
         </div>
-        <Badge variant={stockTake.status === "POSTED" ? "default" : "outline"}>
-          {stockTake.status === "POSTED" ? "معتمد" : "مسودة (جارٍ العد)"}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge
+            variant={
+              stockTake.status === "POSTED" ? "default" : stockTake.status === "CANCELLED" ? "destructive" : "outline"
+            }
+          >
+            {statusLabel}
+          </Badge>
+          <StockTakeActions stockTakeId={stockTake.id} status={stockTake.status} />
+        </div>
       </div>
 
       <Card>

@@ -7,6 +7,7 @@ import { checkPermission } from "@/lib/auth/permissions";
 import { toUserErrorMessage } from "@/lib/errors";
 import { recordCashTransaction } from "@/lib/services/cash/recordCashTransaction";
 import { transferBetweenCashBoxes } from "@/lib/services/cash/transferBetweenCashBoxes";
+import { voidCashTransaction } from "@/lib/services/cash/voidCashTransaction";
 
 const cashBoxSchema = z.object({
   name: z.string().min(1, "اسم الخزينة مطلوب"),
@@ -62,6 +63,23 @@ export async function transferCashAction(fromCashBoxId: number, formData: FormDa
   }
   revalidatePath(`/dashboard/cash/${fromCashBoxId}`);
   revalidatePath(`/dashboard/cash/${toCashBoxId}`);
+  revalidatePath("/dashboard/cash");
+  return { success: true };
+}
+
+export async function voidCashTransactionAction(
+  cashBoxId: number,
+  transactionId: number,
+): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireTenant();
+  const denied = await checkPermission(ctx, "cash.cancel");
+  if (denied) return denied;
+  try {
+    await voidCashTransaction(ctx.companyId, transactionId, ctx.userId);
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء إلغاء القيد") };
+  }
+  revalidatePath(`/dashboard/cash/${cashBoxId}`);
   revalidatePath("/dashboard/cash");
   return { success: true };
 }

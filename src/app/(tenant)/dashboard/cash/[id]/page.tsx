@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { QuickFormDialog } from "@/components/quick-form-dialog";
 import { recordCashTransactionAction, transferCashAction } from "../actions";
+import { isCashTransactionVoided } from "@/lib/services/cash/voidCashTransaction";
+import { VoidCashButton } from "../void-cash-button";
 
 const TYPE_LABELS: Record<string, string> = {
   RECEIPT: "قبض",
@@ -111,24 +113,41 @@ export default async function CashBoxDetailPage({ params }: { params: Promise<{ 
                   <TableHead>وارد</TableHead>
                   <TableHead>صادر</TableHead>
                   <TableHead>ملاحظات</TableHead>
+                  <TableHead className="w-20" />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="text-muted-foreground">{t.date.toLocaleDateString("ar-EG")}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{TYPE_LABELS[t.type] ?? t.type}</Badge>
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums text-success">
-                      {t.direction === "IN" ? t.amount.toString() : "—"}
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums text-destructive">
-                      {t.direction === "OUT" ? t.amount.toString() : "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{t.notes ?? "—"}</TableCell>
-                  </TableRow>
-                ))}
+                {transactions.map((t) => {
+                  const voided = isCashTransactionVoided(t.notes);
+                  const isVoidEntry = t.notes?.includes("void-of:");
+                  const canVoid =
+                    !voided &&
+                    !isVoidEntry &&
+                    (!t.documentType || !["sale", "purchase", "sale_return", "purchase_return"].includes(t.documentType));
+                  return (
+                    <TableRow key={t.id} className={voided || isVoidEntry ? "opacity-60" : undefined}>
+                      <TableCell className="text-muted-foreground">{t.date.toLocaleDateString("ar-EG")}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{TYPE_LABELS[t.type] ?? t.type}</Badge>
+                        {voided && (
+                          <Badge variant="destructive" className="ms-1">
+                            ملغى
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono tabular-nums text-success">
+                        {t.direction === "IN" ? t.amount.toString() : "—"}
+                      </TableCell>
+                      <TableCell className="font-mono tabular-nums text-destructive">
+                        {t.direction === "OUT" ? t.amount.toString() : "—"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{t.notes ?? "—"}</TableCell>
+                      <TableCell>
+                        {canVoid && <VoidCashButton cashBoxId={cashBox.id} transactionId={t.id} />}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}

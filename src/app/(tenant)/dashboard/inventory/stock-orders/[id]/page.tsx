@@ -12,6 +12,7 @@ import { StockOrderStatusActions } from "./status-actions";
 const STATUS_LABELS: Record<string, { label: string; variant: "secondary" | "default" | "destructive" | "outline" }> = {
   DRAFT: { label: "مسودة", variant: "outline" },
   POSTED: { label: "معتمد", variant: "default" },
+  CANCELLED: { label: "ملغى", variant: "destructive" },
 };
 
 const DIRECTION_LABELS: Record<string, string> = { IN: "توريد", OUT: "صرف" };

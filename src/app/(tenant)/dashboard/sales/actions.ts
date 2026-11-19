@@ -9,6 +9,8 @@ import { toUserErrorMessage } from "@/lib/errors";
 import { createSale, type CreateSaleLine } from "@/lib/services/sales/createSale";
 import { postSale } from "@/lib/services/sales/postSale";
 import { cancelSale } from "@/lib/services/sales/cancelSale";
+import { updateSale, deleteOrCancelSale } from "@/lib/services/sales/updateSale";
+import { cancelSaleReturn } from "@/lib/services/sales/cancelSaleReturn";
 
 const lineSchema = z.object({
   itemId: z.number().int().positive(),
@@ -94,6 +96,82 @@ export async function cancelSaleAction(saleId: number): Promise<{ error?: string
     return { error: toUserErrorMessage(err, "حدث خطأ أثناء إلغاء الفاتورة") };
   }
   revalidatePath(`/dashboard/sales/${saleId}`);
+  revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/inventory/stock");
+  return { success: true };
+}
+
+export async function updateSaleAction(saleId: number, formData: FormData) {
+  const ctx = await requireTenant();
+  const denied = await checkPermission(ctx, "sales.edit");
+  if (denied) return denied;
+  const { companyId, userId } = ctx;
+
+  const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  let lines: CreateSaleLine[];
+  try {
+    lines = z.array(lineSchema).min(1).parse(JSON.parse(parsed.data.linesJson));
+  } catch {
+    return { error: "بيانات أصناف الفاتورة غير صحيحة" };
+  }
+
+  let resultId = saleId;
+  try {
+    const updated = await updateSale({
+      companyId,
+      saleId,
+      userId,
+      customerId: parsed.data.customerId,
+      warehouseId: parsed.data.warehouseId,
+      date: new Date(parsed.data.date),
+      paymentMethod: parsed.data.paymentMethod,
+      paidAmount: parsed.data.paidAmount,
+      notes: parsed.data.notes,
+      lines,
+    });
+    resultId = updated.id;
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء تعديل الفاتورة") };
+  }
+
+  revalidatePath("/dashboard/sales");
+  revalidatePath(`/dashboard/sales/${saleId}`);
+  revalidatePath(`/dashboard/sales/${resultId}`);
+  revalidatePath("/dashboard/inventory/stock");
+  redirect(`/dashboard/sales/${resultId}`);
+}
+
+export async function deleteOrCancelSaleAction(saleId: number): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireTenant();
+  const sale = await ctx.db.sale.findFirst({ where: { id: saleId } });
+  if (!sale) return { error: "الفاتورة غير موجودة" };
+  const perm = sale.status === "DRAFT" ? "sales.delete" : "sales.cancel";
+  const denied = await checkPermission(ctx, perm);
+  if (denied) return denied;
+
+  try {
+    await deleteOrCancelSale(ctx.companyId, saleId, ctx.userId);
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء حذف/إلغاء الفاتورة") };
+  }
+  revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/inventory/stock");
+  if (sale.status === "DRAFT") redirect("/dashboard/sales");
+  revalidatePath(`/dashboard/sales/${saleId}`);
+  return { success: true };
+}
+
+export async function cancelSaleReturnAction(returnId: number): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireTenant();
+  const denied = await checkPermission(ctx, "sale_returns.cancel");
+  if (denied) return denied;
+  try {
+    await cancelSaleReturn(ctx.companyId, returnId, ctx.userId);
+  } catch (err) {
+    return { error: toUserErrorMessage(err, "حدث خطأ أثناء إلغاء المرتجع") };
+  }
   revalidatePath("/dashboard/sales");
   revalidatePath("/dashboard/inventory/stock");
   return { success: true };
