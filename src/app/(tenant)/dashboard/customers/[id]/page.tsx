@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { QuickFormDialog } from "@/components/quick-form-dialog";
+import { ExportButtons } from "@/components/export-buttons";
 import { collectFromCustomerAction } from "../actions";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -44,20 +45,33 @@ export default async function CustomerStatementPage({ params }: { params: Promis
         العملاء
       </Link>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{customer.name}</h1>
           <p className="font-mono text-sm text-muted-foreground">{customer.code}</p>
         </div>
-        <QuickFormDialog
-          triggerLabel="تحصيل"
-          title={`تحصيل من ${customer.name}`}
-          action={collectFromCustomerAction.bind(null, customer.id)}
-          fields={[
-            { type: "number", name: "amount", label: "المبلغ", required: true },
-            { type: "text", name: "notes", label: "ملاحظات (اختياري)" },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportButtons
+            excelHref={`/api/customers/${customer.id}/statement/excel`}
+            pdfHref={`/api/customers/${customer.id}/statement/pdf`}
+          />
+          <QuickFormDialog
+            triggerLabel="تحصيل"
+            title={`تحصيل من ${customer.name}`}
+            action={collectFromCustomerAction.bind(null, customer.id)}
+            fields={[
+              {
+                type: "date",
+                name: "date",
+                label: "تاريخ التحصيل",
+                required: true,
+                defaultValue: new Date().toISOString().slice(0, 10),
+              },
+              { type: "number", name: "amount", label: "المبلغ", required: true },
+              { type: "text", name: "notes", label: "ملاحظات (اختياري)" },
+            ]}
+          />
+        </div>
       </div>
 
       <Card>

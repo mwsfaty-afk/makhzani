@@ -18,7 +18,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type QuickField =
-  | { type: "text" | "email" | "tel" | "number"; name: string; label: string; required?: boolean; defaultValue?: string }
+  | { type: "text" | "email" | "tel" | "number" | "date"; name: string; label: string; required?: boolean; defaultValue?: string }
   | { type: "select"; name: string; label: string; required?: boolean; defaultValue?: string; options: { value: string; label: string }[] }
   | { type: "checkbox"; name: string; label: string; defaultChecked?: boolean };
 

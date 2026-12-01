@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Download } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 const DAY_OPTIONS = [30, 60, 90] as const;
 
@@ -62,10 +61,10 @@ export default async function ExpiringReportPage({
           </Link>
           <h1 className="text-2xl font-bold">أصناف قرب انتهاء الصلاحية</h1>
         </div>
-        <Button variant="outline" render={<Link href={`/api/reports/expiring/csv?days=${days}`} />}>
-          <Download />
-          تصدير CSV
-        </Button>
+        <ExportButtons
+          excelHref={`/api/reports/expiring/excel?days=${days}`}
+          pdfHref={`/api/reports/expiring/pdf?days=${days}`}
+        />
       </div>
 
       <div className="flex gap-2 text-sm">

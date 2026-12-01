@@ -112,9 +112,12 @@ export async function collectFromCustomerAction(customerId: number, formData: Fo
   const { companyId, userId } = ctx;
   const amount = Number(formData.get("amount"));
   const notes = String(formData.get("notes") ?? "") || undefined;
+  const dateRaw = String(formData.get("date") ?? "").trim();
+  const date = dateRaw ? new Date(`${dateRaw}T12:00:00`) : undefined;
+  if (dateRaw && Number.isNaN(date!.getTime())) return { error: "تاريخ التحصيل غير صحيح" };
 
   try {
-    await collectFromCustomer({ companyId, userId, customerId, amount, notes });
+    await collectFromCustomer({ companyId, userId, customerId, amount, notes, date });
   } catch (err) {
     return { error: toUserErrorMessage(err, "حدث خطأ أثناء التحصيل") };
   }

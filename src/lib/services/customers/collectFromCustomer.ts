@@ -14,6 +14,8 @@ export async function collectFromCustomer(input: {
   customerId: number;
   amount: number;
   notes?: string;
+  /** تاريخ التحصيل — إن لم يُمرَّر يُستخدم الوقت الحالي. */
+  date?: Date;
 }) {
   await assertSubscriptionActive(input.companyId);
   if (input.amount <= 0) throw new Error("المبلغ يجب أن يكون أكبر من صفر");
@@ -26,7 +28,7 @@ export async function collectFromCustomer(input: {
     });
     const prior = lastTxn ? new D(lastTxn.balanceAfter) : new D(customer.openingBalance);
     const balanceAfter = prior.minus(input.amount);
-    const now = new Date();
+    const date = input.date ?? new Date();
 
     const transaction = await tx.customerTransaction.create({
       data: {
@@ -38,7 +40,7 @@ export async function collectFromCustomer(input: {
         debit: 0,
         credit: input.amount,
         balanceAfter,
-        date: now,
+        date,
         notes: input.notes,
       },
     });
@@ -53,7 +55,7 @@ export async function collectFromCustomer(input: {
           type: "CUSTOMER_COLLECTION",
           amount: input.amount,
           direction: "IN",
-          date: now,
+          date,
           documentType: "collection",
           documentId: transaction.id,
           relatedCustomerId: input.customerId,

@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 const DAY_OPTIONS = [30, 60, 90] as const;
 
@@ -62,10 +61,10 @@ export default async function DeadStockReportPage({
           </Link>
           <h1 className="text-2xl font-bold">الأصناف الراكدة</h1>
         </div>
-        <Button variant="outline" render={<Link href={`/api/reports/dead-stock/csv?days=${days}`} />}>
-          <Download />
-          تصدير CSV
-        </Button>
+        <ExportButtons
+          excelHref={`/api/reports/dead-stock/excel?days=${days}`}
+          pdfHref={`/api/reports/dead-stock/pdf?days=${days}`}
+        />
       </div>
 
       <form className="flex flex-wrap items-end gap-3">

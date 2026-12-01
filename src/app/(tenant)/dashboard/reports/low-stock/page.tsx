@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 export default async function LowStockReportPage() {
   const { companyId } = await requireTenant();
@@ -39,10 +38,7 @@ export default async function LowStockReportPage() {
           </Link>
           <h1 className="text-2xl font-bold">الأصناف تحت حد الطلب</h1>
         </div>
-        <Button variant="outline" render={<Link href="/api/reports/low-stock/csv" />}>
-          <Download />
-          تصدير CSV
-        </Button>
+        <ExportButtons excelHref="/api/reports/low-stock/excel" pdfHref="/api/reports/low-stock/pdf" />
       </div>
 
       <Card>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 function toInputDate(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -51,10 +51,10 @@ export default async function FastMovingReportPage({
           </Link>
           <h1 className="text-2xl font-bold">الأصناف الأكثر حركة</h1>
         </div>
-        <Button variant="outline" render={<Link href={`/api/reports/fast-moving/csv?${qs}`} />}>
-          <Download />
-          تصدير CSV
-        </Button>
+        <ExportButtons
+          excelHref={`/api/reports/fast-moving/excel?${qs}`}
+          pdfHref={`/api/reports/fast-moving/pdf?${qs}`}
+        />
       </div>
 
       <form className="flex flex-wrap items-end gap-3">

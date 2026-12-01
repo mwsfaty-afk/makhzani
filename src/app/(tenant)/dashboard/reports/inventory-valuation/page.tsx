@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 export default async function InventoryValuationReportPage() {
   const { companyId } = await requireTenant();
@@ -35,10 +34,10 @@ export default async function InventoryValuationReportPage() {
           </Link>
           <h1 className="text-2xl font-bold">تقييم المخزون</h1>
         </div>
-        <Button variant="outline" render={<Link href="/api/reports/inventory-valuation/csv" />}>
-          <Download />
-          تصدير CSV
-        </Button>
+        <ExportButtons
+          excelHref="/api/reports/inventory-valuation/excel"
+          pdfHref="/api/reports/inventory-valuation/pdf"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">

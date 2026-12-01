@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 function toInputDate(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -25,13 +26,18 @@ export default async function ProfitReportPage({
 
   const report = await getProfitReport(companyId, dateFrom, dateTo);
 
+  const qs = `from=${toInputDate(dateFrom)}&to=${toInputDate(dateTo)}`;
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">تقرير الأرباح</h1>
-        <p className="text-sm text-muted-foreground">
-          يشمل فواتير البيع المعتمدة فقط — الربح = الإيراد (بدون ضريبة) - تكلفة البضاعة المباعة
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">تقرير الأرباح</h1>
+          <p className="text-sm text-muted-foreground">
+            يشمل فواتير البيع المعتمدة فقط — الربح = الإيراد (بدون ضريبة) - تكلفة البضاعة المباعة
+          </p>
+        </div>
+        <ExportButtons excelHref={`/api/reports/profit/excel?${qs}`} pdfHref={`/api/reports/profit/pdf?${qs}`} />
       </div>
 
       <form className="flex flex-wrap items-end gap-3">

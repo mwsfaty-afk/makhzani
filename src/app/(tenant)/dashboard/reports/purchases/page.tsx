@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireTenant } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/export-buttons";
 
 const STATUS_LABELS: Record<string, { label: string; variant: "secondary" | "default" | "destructive" | "outline" }> = {
   DRAFT: { label: "مسودة", variant: "outline" },
@@ -49,10 +49,10 @@ export default async function PurchasesReportPage({
           </Link>
           <h1 className="text-2xl font-bold">تقرير المشتريات</h1>
         </div>
-        <Button variant="outline" render={<Link href={`/api/reports/purchases/csv?${qs}`} />}>
-          <Download />
-          تصدير CSV
-        </Button>
+        <ExportButtons
+          excelHref={`/api/reports/purchases/excel?${qs}`}
+          pdfHref={`/api/reports/purchases/pdf?${qs}`}
+        />
       </div>
 
       <form className="flex flex-wrap items-end gap-3">
